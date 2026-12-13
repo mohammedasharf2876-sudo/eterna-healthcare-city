@@ -319,16 +319,16 @@ function playSegs(keys,e){
   const step=()=>{
     if(my!==seqId) return;
     if(i>=keys.length) return;
-    const s=SEG[keys[i++]]; if(!s) return step();
-    const to=s[0]+s[1]-0.04;
+    const k=keys[i++]; const s=SEG[k];
+    if(!s) return step();
     try{ sprite.currentTime=s[0]; }catch(err){}
-    const check=()=>{
-      if(my!==seqId){ sprite.removeEventListener('timeupdate',check); return; }
-      if(sprite.currentTime>=to){ sprite.removeEventListener('timeupdate',check); setTimeout(step,110); }
-    };
-    sprite.addEventListener('timeupdate',check);
     const pr=sprite.play();
-    if(pr&&pr.catch) pr.catch(()=>{ sprite.removeEventListener('timeupdate',check); if(my===seqId) speakRoute(e); });
+    if(pr&&pr.catch) pr.catch(()=>{ if(my===seqId) speakRoute(e); });
+    setTimeout(()=>{
+      if(my!==seqId) return;
+      try{ sprite.pause(); }catch(e2){}
+      step();
+    }, Math.max(300, Math.round(s[1]*1000)-40));
   };
   step();
 }
