@@ -182,7 +182,7 @@ const T = {
     steps:(e)=>{const n=unitInfo(e.u);const w=n.range?`الوحدة من ${arNum(n.first)} لـ ${arNum(n.last)}.`:`الوحدة رقم ${arNum(n.first)}.`;
       return [T.ar.gate, `${T.ar.enter} ${T.ar.bldSay[e.b]}.`, T.ar.moveSay[e.f], w];},
     listen:'اسمع الطريق',
-    noVoice:'الصوت مش شغال على الجهاز ده. الطريق مكتوب تحت.',
+    noVoice:'جهازك مافيهوش صوت عربي، فالطريق مكتوب تحت.',
     svc:[['مصلى','الدور السفلي B1 — مخصص للرجال والنساء'],['كرسي متحرك','من مكتب الأمن عند المدخل الرئيسي'],['صيدلية','مبنى كيور، الدور الأرضي — وحدة CU-A-GR-11'],['ماكينات ATM','منطقة البلازا'],['جراج','بدروم B1 و B2 (١٠٠٠ عربية) + جراج علوي (١٠٠٠ عربية)'],['بوابات إلكترونية','دخول السيارات من بوابة ٢ ميفيدا']],
     src2:'سبتمبر ٢٠٢٦'},
   en:{floorLbl:'Floor',specLbl:'Specialty',all:'All',res:n=>`${n} results`,resOne:'1 result',empty:'No matches. Try another name or unit number.',
@@ -268,14 +268,16 @@ function pickVoice(){ if(!voices.length) loadVoices(); let best=null,bs=-1;
   for(const v of voices){ const s=scoreVoice(v); if(s>bs){bs=s;best=v;} } return best; }
 function say(e){
   const t=T[lang], lines=t.steps(e);
-  showToast(lines, e.u, !('speechSynthesis' in window));
-  if(!('speechSynthesis' in window)) return;
+  const canSpeak = ('speechSynthesis' in window);
+  const v = canSpeak ? (lang==='ar' ? pickVoice() : (voices.find(x=>/^en/i.test(x.lang||''))||null)) : null;
+  if(lang==='ar' && !v){ showToast(lines, e.u, true); return; }
+  showToast(lines, e.u, !canSpeak);
+  if(!canSpeak) return;
   try{
     speechSynthesis.cancel();
-    const v = lang==='ar'? pickVoice() : voices.find(x=>/^en/i.test(x.lang||'')) || null;
     lines.forEach((line,i)=>{
       const u=new SpeechSynthesisUtterance(line);
-      if(lang==='ar'){ u.lang=(v&&v.lang)||'ar-EG'; if(v) u.voice=v; } else { u.lang=(v&&v.lang)||'en-US'; if(v) u.voice=v; }
+      if(v){ u.voice=v; u.lang=v.lang; } else { u.lang = lang==='ar'?'ar-EG':'en-US'; }
       u.rate = lang==='ar'? .86 : .95; u.pitch=1; u.volume=1;
       setTimeout(()=>{ try{ speechSynthesis.speak(u); }catch(err){} }, i*60);
     });
