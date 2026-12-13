@@ -92,7 +92,10 @@ footer .fl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .toast{position:fixed;inset-inline:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;background:#10231E;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.28);display:none}
 .toast.show{display:block;animation:up .22s ease}
 @keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
-.toast p{margin:0;font-size:14px;line-height:1.6}
+.toast .step{display:block;font-size:15px;line-height:1.75}
+.toast .step+.step{margin-top:2px}
+.toast .step.hint{font-size:12.5px;opacity:.72;margin-top:8px}
+.toast .code{display:block;margin-top:10px;font-size:12px;letter-spacing:.09em;opacity:.65;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace}
 .toast .x{position:absolute;inset-inline-end:10px;top:8px;background:transparent;border:0;color:#fff;opacity:.6;font-size:20px;cursor:pointer;line-height:1;padding:4px}
 @media(min-width:640px){.hero h1{font-size:30px}.svc{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -172,22 +175,28 @@ const T = {
     floors:{all:'كل الأدوار',gr:'الأرضي',lg:'السفلي',f1:'الأول',f2:'الثاني',f3:'الثالث'},
     bld:{arc:'مبنى آرك',cure:'مبنى كيور',centra:'مبنى سنترا',plaza:'البلازا',cp:'مبنى CP',gn:'مبنى GN',other:'إيترنا'},
     cats:{dental:'أسنان',skin:'جلدية وتجميل',obgyn:'نساء وتوليد',ortho:'عظام',physio:'علاج طبيعي',peds:'أطفال',psych:'نفسية وأعصاب',nutrition:'تغذية',ent:'أنف وأذن وحنجرة',eyes:'عيون',multi:'متعدد التخصصات',lab:'معمل وأشعة',pharmacy:'صيدلية',services:'خدمات ومحلات',other:'تخصصات أخرى'},
-    move:{gr:'ادخل على الدور الأرضي',lg:'انزل للدور السفلي',f1:'اطلع للدور الأول',f2:'اطلع للدور الثاني',f3:'اطلع للدور الثالث'},
-    route:(e)=>`من بوابة ٢ ميفيدا على شارع التسعين، ادخل ${T.ar.bld[e.b]}. ${T.ar.move[e.f]} — الوحدة ${e.u}.`,
-    routeTitle:(e)=>` ${e.t}.`,
-    noVoice:'الصوت مش متاح على الجهاز ده. المسار مكتوب فوق.',
+    bldSay:{arc:'مبنى آرك',cure:'مبنى كيور',centra:'مبنى سنترا',plaza:'البلازا',cp:'مبنى سي بي',gn:'مبنى جي إن',other:'المدينة الطبية'},
+    moveSay:{gr:'الدور الأرضي على طول.',lg:'انزل للدور اللي تحت.',f1:'اطلع للدور الأول.',f2:'اطلع للدور التاني.',f3:'اطلع للدور التالت.'},
+    gate:'من بوابة ٢ ميفيدا.',
+    enter:'خُش',
+    steps:(e)=>{const n=unitInfo(e.u);const w=n.range?`الوحدة من ${arNum(n.first)} لـ ${arNum(n.last)}.`:`الوحدة رقم ${arNum(n.first)}.`;
+      return [T.ar.gate, `${T.ar.enter} ${T.ar.bldSay[e.b]}.`, T.ar.moveSay[e.f], w];},
+    listen:'اسمع الطريق',
+    noVoice:'الصوت مش شغال على الجهاز ده. الطريق مكتوب تحت.',
     svc:[['مصلى','الدور السفلي B1 — مخصص للرجال والنساء'],['كرسي متحرك','من مكتب الأمن عند المدخل الرئيسي'],['صيدلية','مبنى كيور، الدور الأرضي — وحدة CU-A-GR-11'],['ماكينات ATM','منطقة البلازا'],['جراج','بدروم B1 و B2 (١٠٠٠ عربية) + جراج علوي (١٠٠٠ عربية)'],['بوابات إلكترونية','دخول السيارات من بوابة ٢ ميفيدا']],
     src2:'سبتمبر ٢٠٢٦'},
   en:{floorLbl:'Floor',specLbl:'Specialty',all:'All',res:n=>`${n} results`,resOne:'1 result',empty:'No matches. Try another name or unit number.',
     call:'Call',go:'Route',more:'Show more',src:'Eterna in-service units',
     note:'Names, numbers and floors come from Eterna Healthcare City\u2019s own in-service units list (September 2026). If something has changed, tell reception.',
     floors:{all:'All floors',gr:'Ground',lg:'Lower ground',f1:'First',f2:'Second',f3:'Third'},
-    bld:{arc:'Arc building',cure:'Cure building',centra:'Centra building',plaza:'Plaza',cp:'CP building',gn:'GN building',other:'Eterna'},
+    bld:{arc:'Arc building',cure:'Cure building',centra:'Centra building',plaza:'Plaza',cp:'CP building',gn:'GN building',other:'medical city'},
     cats:{dental:'Dentistry',skin:'Skin & aesthetics',obgyn:'Obstetrics & gynaecology',ortho:'Orthopaedics',physio:'Physiotherapy',peds:'Paediatrics',psych:'Psychiatry & neurology',nutrition:'Nutrition',ent:'ENT',eyes:'Ophthalmology',multi:'Multispecialty',lab:'Laboratory',pharmacy:'Pharmacy',services:'Services & shops',other:'Other specialties'},
-    move:{gr:'take the ground floor',lg:'go down to the lower ground floor',f1:'go up to the first floor',f2:'go up to the second floor',f3:'go up to the third floor'},
-    route:(e)=>`From Mivida Gate 2 on South 90th Street, enter ${T.en.bld[e.b]}. Then ${T.en.move[e.f]} — unit ${e.u}.`,
-    routeTitle:(e)=>` ${e.t}.`,
-    noVoice:'Speech is not available on this device. The route is shown above.',
+    moveSay:{gr:'Take the ground floor.',lg:'Go down to the lower ground floor.',f1:'Go up to the first floor.',f2:'Go up to the second floor.',f3:'Go up to the third floor.'},
+    gate:'From Mivida Gate 2.',
+    steps:(e)=>{const n=unitInfo(e.u);const w=n.range?`Unit ${n.first} to ${n.last}.`:`Unit ${n.first}.`;
+      return [T.en.gate, `Enter the ${T.en.bld[e.b]}.`, T.en.moveSay[e.f], w];},
+    listen:'Play the route',
+    noVoice:'Speech is not available on this device. The route is written below.',
     svc:[['Prayer room','Lower ground B1 — men and women'],['Wheelchair','Ask the security office at the main entrance'],['Pharmacy','Cure building, ground floor — unit CU-A-GR-11'],['ATMs','Plaza area'],['Parking','Basements B1 and B2 (1,000 cars) plus upper deck (1,000 cars)'],['Gate barriers','Car access from Mivida Gate 2']],
     src2:'September 2026'}
 };
@@ -243,32 +252,43 @@ function render(){
     const e=DATA.find(x=>x.u===u&&x.t===t0); if(e) say(e);
   });
 }
+const AR_ONES=['صفر','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة','حداشر','اتناشر','تلاتاشر','أربعتاشر','خمستاشر','ستاشر','سبعتاشر','تمنتاشر','تسعتاشر'];
+const AR_TENS={2:'عشرين',3:'تلاتين',4:'أربعين',5:'خمسين',6:'ستين',7:'سبعين',8:'تمانين',9:'تسعين'};
+function arNum(n){ n=Number(n)||0; if(n<20) return AR_ONES[n]; const t=Math.floor(n/10),o=n%10; return o? AR_ONES[o]+' و'+AR_TENS[t] : AR_TENS[t]; }
+function unitInfo(u){ const last=String(u||'').split('-').pop()||''; const nums=(last.match(/\d+/g)||[]).map(Number);
+  if(!nums.length) return {first:0,last:0,range:false}; return {first:nums[0],last:nums[nums.length-1],range:nums.length>1}; }
 let voices=[];
 function loadVoices(){ voices=(window.speechSynthesis&&speechSynthesis.getVoices())||[]; }
 if(window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
-function pickVoice(l){
-  if(!voices.length) loadVoices();
-  const pre = l==='ar'?['ar-EG','ar-SA','ar-AE','ar']:['en-US','en-GB','en'];
-  for(const p of pre){ const v=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(p.toLowerCase())); if(v) return v; }
-  return null;
-}
+function scoreVoice(v){ const l=(v.lang||'').toLowerCase(), n=(v.name||'').toLowerCase();
+  if(!l.startsWith('ar')) return -1; let s=l.startsWith('ar-eg')?60:40;
+  if(/natural|neural|enhanced|premium|siri|google/.test(n)) s+=25;
+  if(v.localService) s+=5; return s; }
+function pickVoice(){ if(!voices.length) loadVoices(); let best=null,bs=-1;
+  for(const v of voices){ const s=scoreVoice(v); if(s>bs){bs=s;best=v;} } return best; }
 function say(e){
-  const t=T[lang];
-  const text = t.route(e) + t.routeTitle(e);
-  showToast(text);
+  const t=T[lang], lines=t.steps(e);
+  showToast(lines, e.u, !('speechSynthesis' in window));
   if(!('speechSynthesis' in window)) return;
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    const v=pickVoice(lang); if(v){u.voice=v;u.lang=v.lang;} else u.lang = lang==='ar'?'ar-EG':'en-US';
-    u.rate=.92; u.pitch=1;
-    speechSynthesis.speak(u);
+    const v = lang==='ar'? pickVoice() : voices.find(x=>/^en/i.test(x.lang||'')) || null;
+    lines.forEach((line,i)=>{
+      const u=new SpeechSynthesisUtterance(line);
+      if(lang==='ar'){ u.lang=(v&&v.lang)||'ar-EG'; if(v) u.voice=v; } else { u.lang=(v&&v.lang)||'en-US'; if(v) u.voice=v; }
+      u.rate = lang==='ar'? .86 : .95; u.pitch=1; u.volume=1;
+      setTimeout(()=>{ try{ speechSynthesis.speak(u); }catch(err){} }, i*60);
+    });
   }catch(err){}
 }
 let tTimer;
-function showToast(msg){
-  const box=$('#toast'); $('#toastTxt').textContent=msg; box.classList.add('show');
-  clearTimeout(tTimer); tTimer=setTimeout(()=>box.classList.remove('show'), 9000);
+function showToast(lines, code, noSpeech){
+  const box=$('#toast');
+  let html=lines.map(l=>`<span class="step">${esc(l)}</span>`).join('');
+  if(noSpeech) html+=`<span class="step hint">${esc(T[lang].noVoice)}</span>`;
+  if(code) html+=`<span class="code">${esc(code)}</span>`;
+  $('#toastTxt').innerHTML=html; box.classList.add('show');
+  clearTimeout(tTimer); tTimer=setTimeout(()=>box.classList.remove('show'), 14000);
 }
 $('#tx').onclick=()=>{ $('#toast').classList.remove('show'); if(window.speechSynthesis) speechSynthesis.cancel(); };
 
