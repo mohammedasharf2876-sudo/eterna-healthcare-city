@@ -326,6 +326,9 @@ function applyLang(){
   if(lar&&len){ lar.setAttribute('aria-pressed', lang==='ar'); len.setAttribute('aria-pressed', lang==='en'); }
   renderChips(); render();
 }
+const LAR=document.getElementById('lar'), LEN=document.getElementById('len');
+if(LAR) LAR.addEventListener('click',()=>{ lang='ar'; try{localStorage.setItem('eterna_lang','ar')}catch(e){} applyLang(); });
+if(LEN) LEN.addEventListener('click',()=>{ lang='en'; try{localStorage.setItem('eterna_lang','en')}catch(e){} applyLang(); });
 applyLang();
 const vp=document.getElementById('vplay'), wv=document.getElementById('walk');
 if(vp&&wv){ vp.addEventListener('click',()=>{ vp.classList.add('hide'); wv.play().catch(()=>vp.classList.remove('hide')); });
