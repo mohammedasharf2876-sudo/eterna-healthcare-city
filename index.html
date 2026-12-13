@@ -284,21 +284,46 @@ function scoreVoice(v){ const l=(v.lang||'').toLowerCase(), n=(v.name||'').toLow
   if(v.localService) s+=5; return s; }
 function pickVoice(){ if(!voices.length) loadVoices(); let best=null,bs=-1;
   for(const v of voices){ const s=scoreVoice(v); if(s>bs){bs=s;best=v;} } return best; }
-function say(e){
+const AUDIO={base:'audio/',
+  bld:{arc:'b_arc.mp3',cure:'b_cure.mp3',centra:'b_centra.mp3',plaza:'b_plaza.mp3',cp:'b_cp.mp3',gn:'b_gn.mp3',other:'b_city.mp3'},
+  floor:{gr:'f_gr.mp3',lg:'f_lg.mp3',f1:'f1.mp3',f2:'f2.mp3',f3:'f3.mp3'}};
+let audioEl=null, audioOK=null, audioSeq=0;
+function stopAudio(){ audioSeq++; if(audioEl){ try{audioEl.pause()}catch(e){} audioEl=null; } if(window.speechSynthesis) try{speechSynthesis.cancel()}catch(e){} }
+function speakRoute(e){
   const R=T.ar, lines=R.steps(e);
-  const canSpeak = ('speechSynthesis' in window);
-  const v = canSpeak ? pickVoice() : null;
-  if(!v){ showToast(lines, e.u, R.noVoice); return; }
-  showToast(lines, e.u, null);
+  const v=('speechSynthesis' in window)?pickVoice():null;
+  if(!v) return false;
   try{
-    speechSynthesis.cancel();
     lines.forEach((line,i)=>{
       const u=new SpeechSynthesisUtterance(line);
-      u.voice=v; u.lang=v.lang;
-      u.rate=.86; u.pitch=1; u.volume=1;
+      u.voice=v; u.lang=v.lang; u.rate=.86; u.pitch=1; u.volume=1;
       setTimeout(()=>{ try{ speechSynthesis.speak(u); }catch(err){} }, i*60);
     });
-  }catch(err){}
+    return true;
+  }catch(err){ return false; }
+}
+function say(e){
+  const R=T.ar, lines=R.steps(e);
+  showToast(lines, e.u, null);
+  stopAudio();
+  const my=audioSeq;
+  const n=unitInfo(e.u);
+  const files=[AUDIO.base+'gate.mp3',
+               AUDIO.base+(AUDIO.bld[e.b]||AUDIO.bld.other),
+               AUDIO.base+AUDIO.floor[e.f],
+               AUDIO.base+('n_'+n.first+'.mp3')];
+  let i=0, failed=false;
+  const next=()=>{
+    if(my!==audioSeq||failed) return;
+    if(i>=files.length) return;
+    const a=new Audio(files[i++]);
+    audioEl=a;
+    a.addEventListener('ended',()=>setTimeout(next,140));
+    a.addEventListener('error',()=>{ if(!failed){ failed=true; if(my===audioSeq) speakRoute(e); } });
+    const pr=a.play();
+    if(pr&&pr.catch) pr.catch(()=>{ if(!failed){ failed=true; if(my===audioSeq) speakRoute(e); } });
+  };
+  next();
 }
 let tTimer;
 function showToast(lines, code, hint){
