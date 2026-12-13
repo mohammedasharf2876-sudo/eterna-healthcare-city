@@ -284,11 +284,10 @@ function scoreVoice(v){ const l=(v.lang||'').toLowerCase(), n=(v.name||'').toLow
   if(v.localService) s+=5; return s; }
 function pickVoice(){ if(!voices.length) loadVoices(); let best=null,bs=-1;
   for(const v of voices){ const s=scoreVoice(v); if(s>bs){bs=s;best=v;} } return best; }
-const AUDIO={base:'audio/',
-  bld:{arc:'b_arc.mp3',cure:'b_cure.mp3',centra:'b_centra.mp3',plaza:'b_plaza.mp3',cp:'b_cp.mp3',gn:'b_gn.mp3',other:'b_city.mp3'},
-  floor:{gr:'f_gr.mp3',lg:'f_lg.mp3',f1:'f1.mp3',f2:'f2.mp3',f3:'f3.mp3'}};
-let audioEl=null, audioOK=null, audioSeq=0;
-function stopAudio(){ audioSeq++; if(audioEl){ try{audioEl.pause()}catch(e){} audioEl=null; } if(window.speechSynthesis) try{speechSynthesis.cancel()}catch(e){} }
+const SPRITE='1-route.mp3';
+const SEG={"gate":[0.0,2.4],"b_arc":[2.4,2.48],"b_cure":[4.88,2.32],"b_centra":[7.2,2.64],"b_plaza":[9.84,2.44],"b_cp":[12.28,3.36],"b_gn":[15.64,2.36],"b_city":[18.0,2.68],"f_gr":[20.68,2.36],"f_lg":[23.04,2.56],"f1":[25.6,2.32],"f2":[27.92,2.4],"f3":[30.32,2.52],"r_from":[32.84,2.04],"r_to":[34.88,1.12],"n_1":[36.0,3.32],"n_2":[39.32,3.0],"n_3":[42.32,3.28],"n_4":[45.6,2.76],"n_5":[48.36,2.68],"n_6":[51.04,2.8],"n_7":[53.84,2.76],"n_8":[56.6,3.0],"n_9":[59.6,2.6],"n_10":[62.2,3.0],"n_11":[65.2,2.96],"n_12":[68.16,3.12],"n_13":[71.28,3.16],"n_14":[74.44,2.84],"n_15":[77.28,2.8],"n_16":[80.08,2.96],"n_17":[83.04,3.56],"n_18":[86.6,3.36],"n_19":[89.96,3.16],"n_20":[93.12,2.76],"n_21":[95.88,2.8],"n_22":[98.68,3.64],"n_23":[102.32,3.48],"n_24":[105.8,3.4],"n_25":[109.2,3.56],"n_26":[112.76,3.8],"n_27":[116.56,3.44]};
+let sprite=null, spriteP=null, seqId=0;
+function stopAudio(){ seqId++; if(sprite){ try{sprite.pause()}catch(e){} } if(window.speechSynthesis) try{speechSynthesis.cancel()}catch(e){} }
 function speakRoute(e){
   const R=T.ar, lines=R.steps(e);
   const v=('speechSynthesis' in window)?pickVoice():null;
@@ -302,28 +301,47 @@ function speakRoute(e){
     return true;
   }catch(err){ return false; }
 }
+function spriteReady(){
+  if(spriteP) return spriteP;
+  try{
+    sprite=new Audio(SPRITE); sprite.preload='auto';
+    spriteP=new Promise(res=>{
+      sprite.addEventListener('canplay',()=>res(true),{once:true});
+      sprite.addEventListener('error',()=>res(false),{once:true});
+      try{ sprite.load(); }catch(e){ res(false); }
+      setTimeout(()=>res(sprite.readyState>=2),6000);
+    });
+  }catch(e){ spriteP=Promise.resolve(false); }
+  return spriteP;
+}
+function playSegs(keys,e){
+  const my=++seqId; let i=0;
+  const step=()=>{
+    if(my!==seqId) return;
+    if(i>=keys.length) return;
+    const s=SEG[keys[i++]]; if(!s) return step();
+    const to=s[0]+s[1]-0.04;
+    try{ sprite.currentTime=s[0]; }catch(err){}
+    const check=()=>{
+      if(my!==seqId){ sprite.removeEventListener('timeupdate',check); return; }
+      if(sprite.currentTime>=to){ sprite.removeEventListener('timeupdate',check); setTimeout(step,110); }
+    };
+    sprite.addEventListener('timeupdate',check);
+    const pr=sprite.play();
+    if(pr&&pr.catch) pr.catch(()=>{ sprite.removeEventListener('timeupdate',check); if(my===seqId) speakRoute(e); });
+  };
+  step();
+}
 function say(e){
   const R=T.ar, lines=R.steps(e);
   showToast(lines, e.u, null);
   stopAudio();
-  const my=audioSeq;
   const n=unitInfo(e.u);
-  const files=[AUDIO.base+'gate.mp3',
-               AUDIO.base+(AUDIO.bld[e.b]||AUDIO.bld.other),
-               AUDIO.base+AUDIO.floor[e.f],
-               AUDIO.base+('n_'+n.first+'.mp3')];
-  let i=0, failed=false;
-  const next=()=>{
-    if(my!==audioSeq||failed) return;
-    if(i>=files.length) return;
-    const a=new Audio(files[i++]);
-    audioEl=a;
-    a.addEventListener('ended',()=>setTimeout(next,140));
-    a.addEventListener('error',()=>{ if(!failed){ failed=true; if(my===audioSeq) speakRoute(e); } });
-    const pr=a.play();
-    if(pr&&pr.catch) pr.catch(()=>{ if(!failed){ failed=true; if(my===audioSeq) speakRoute(e); } });
-  };
-  next();
+  const bk={arc:'b_arc',cure:'b_cure',centra:'b_centra',plaza:'b_plaza',cp:'b_cp',gn:'b_gn',other:'b_city'}[e.b]||'b_city';
+  const fk={gr:'f_gr',lg:'f_lg',f1:'f1',f2:'f2',f3:'f3'}[e.f]||'f_gr';
+  const keys=['gate',bk,fk];
+  if(n.range){ keys.push('r_from','n_'+n.first,'r_to','n_'+n.last); } else { keys.push('n_'+n.first); }
+  spriteReady().then(ok=>{ if(!ok){ speakRoute(e); return; } playSegs(keys,e); });
 }
 let tTimer;
 function showToast(lines, code, hint){
